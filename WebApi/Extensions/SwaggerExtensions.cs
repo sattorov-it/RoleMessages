@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi;
+using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace WebApi.Extensions;
 
@@ -15,11 +17,26 @@ public static class SwaggerExtensions
                 Scheme = "bearer",
                 BearerFormat = "JWT"
             });
-            options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-            {
-                [new OpenApiSecuritySchemeReference("Bearer", document)] = []
-            });
+            options.OperationFilter<AuthorizeOperationFilter>();
         });
         return services;
+    }
+}
+
+/// <summary>Замок в Swagger только у методов, которым нужен токен.</summary>
+public class AuthorizeOperationFilter : IOperationFilter
+{
+    public void Apply(OpenApiOperation operation, OperationFilterContext context)
+    {
+        var meta = context.ApiDescription.ActionDescriptor.EndpointMetadata;
+
+        if (!meta.OfType<AuthorizeAttribute>().Any() || meta.OfType<AllowAnonymousAttribute>().Any())
+            return;
+
+        operation.Security ??= [];
+        operation.Security.Add(new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = []
+        });
     }
 }
