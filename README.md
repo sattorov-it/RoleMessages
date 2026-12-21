@@ -1,0 +1,51 @@
+# RoleMessages
+
+Корпоративная система сообщений. .NET 10, ASP.NET Core Web API, EF Core, PostgreSQL, Clean Architecture.
+
+## Запуск локально
+
+1. Секреты (в Git не попадают):
+
+```bash
+cd WebApi
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=rolemessages;Username=postgres;Password=ВАШ_ПАРОЛЬ"
+dotnet user-secrets set "Jwt:Key" "длинная-случайная-строка-минимум-32-символа"
+dotnet user-secrets set "Admin:Email" "admin@example.com"
+dotnet user-secrets set "Admin:Password" "Admin123!"
+cd ..
+```
+
+2. Первая миграция (один раз):
+
+```bash
+dotnet tool install --global dotnet-ef
+dotnet restore
+dotnet ef migrations add InitialCreate -p Infrastructure -s WebApi -o Data/Migrations
+```
+
+3. Запуск: `dotnet run --project WebApi`. База создаётся сама. Swagger: http://localhost:5027/swagger
+
+## Docker
+
+Сначала сделайте миграцию (шаг 2, секреты из шага 1 тоже нужны), затем скопируйте `.env.example` в `.env`, измените значения и выполните `docker compose up --build`. API: http://localhost:8080/swagger
+
+## Тесты
+
+`dotnet test`
+
+## SignalR
+
+Hub: `/hubs/messages?access_token=...`. События: `ReceiveMessage`, `ReceiveNotification`, `MessageRead`.
+
+## Доступ к сообщениям
+
+- Личные и групповые: только отправитель и получатели. Admin не исключение.
+- Объявления: все авторизованные.
+- В общей ленте посторонний видит только «Конфиденциальное сообщение».
+
+## Что не сделано
+
+- Refresh token (в ТЗ необязателен).
+- `UserStatusChanged` (в ТЗ «если функция присутствует»).
+- Подтверждение почты и восстановление пароля: отправляется только письмо о регистрации.
