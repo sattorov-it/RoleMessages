@@ -1,4 +1,4 @@
-using Application.DTOs.Admin;
+using Application.DTOs;
 
 namespace Application.Interfaces.Services;
 

@@ -1,5 +1,5 @@
 using Application.Common;
-using Application.DTOs.Attachments;
+using Application.DTOs;
 
 namespace Application.Interfaces.Services;
 

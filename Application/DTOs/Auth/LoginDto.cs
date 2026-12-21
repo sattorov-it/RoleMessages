@@ -1,7 +1,10 @@
-namespace Application.DTOs.Auth;
+using System.ComponentModel.DataAnnotations;
+namespace Application.DTOs;
 
 public class LoginDto
 {
-    public string Email { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
+    [Required]
+    public string Email { get; set; } = null!;
+    [Required]
+    public string Password { get; set; } = null!;
 }

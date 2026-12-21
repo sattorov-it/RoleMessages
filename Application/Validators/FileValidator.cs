@@ -1,4 +1,4 @@
-using Application.DTOs.Attachments;
+using Application.DTOs;
 
 namespace Application.Validators;
 

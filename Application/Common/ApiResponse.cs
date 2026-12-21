@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Serialization;
 
 namespace Application.Common;
@@ -5,20 +6,25 @@ namespace Application.Common;
 public class ApiResponse<T>
 {
     public bool Success { get; set; }
-    public string Message { get; set; } = string.Empty;
+    public string Message { get; set; } = null!;
     public T? Data { get; set; }
     public List<string> Errors { get; set; } = new();
 
     [JsonIgnore]
-    public int StatusCode { get; set; } = 200;
+    public HttpStatusCode StatusCode { get; set; }
 
-    public static ApiResponse<T> Ok(T? data, string message = "Success", int statusCode = 200)
+    public ApiResponse(HttpStatusCode statusCode, string message, T data) : this(statusCode, message)
     {
-        return new ApiResponse<T> { Success = true, Message = message, Data = data, StatusCode = statusCode };
+        Data = data;
     }
 
-    public static ApiResponse<T> Fail(int statusCode, string message, List<string>? errors = null)
+    public ApiResponse(HttpStatusCode statusCode, string message)
     {
-        return new ApiResponse<T> { Message = message, Errors = errors ?? new List<string> { message }, StatusCode = statusCode };
+        StatusCode = statusCode;
+        Message = message;
+        Success = (int)statusCode < 400;
+
+        if (!Success)
+            Errors.Add(message);
     }
 }

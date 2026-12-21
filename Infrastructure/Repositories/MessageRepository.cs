@@ -7,48 +7,59 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class MessageRepository(ApplicationDbContext db) : IMessageRepository
+public class MessageRepository(ApplicationDbContext context) : IMessageRepository
 {
-    public async Task AddAsync(Message message, CancellationToken ct) => await db.Messages.AddAsync(message, ct);
-    
-    // С отслеживанием: сообщение может меняться (удаление, отметка о прочтении)
-    public Task<Message?> GetByIdAsync(Guid id, CancellationToken ct)
+    private readonly ApplicationDbContext _context = context;
+
+    public async Task AddAsync(Message message, CancellationToken ct)
     {
-        return db.Messages
+        await _context.Messages.AddAsync(message, ct);
+    }
+
+    // С отслеживанием: сообщение может меняться (удаление, отметка о прочтении)
+    public async Task<Message?> GetByIdAsync(Guid id, CancellationToken ct)
+    {
+        return await _context.Messages
             .Include(m => m.Sender)
             .Include(m => m.Recipients)
             .Include(m => m.Attachments)
             .FirstOrDefaultAsync(m => m.Id == id, ct);
     }
-    
-    public Task<(List<Message> Items, int Total)> GetFeedAsync(PageQuery query, CancellationToken ct)
+
+    public async Task<(List<Message> Items, int Total)> GetFeedAsync(PageQuery query, CancellationToken ct)
     {
-        return ToPageAsync(db.Messages, query, ct);
+        return await ToPageAsync(_context.Messages, query, ct);
     }
-    
-    public Task<(List<Message> Items, int Total)> GetMyAsync(string userId, PageQuery query, CancellationToken ct)
+
+    public async Task<(List<Message> Items, int Total)> GetMyAsync(string userId, PageQuery query, CancellationToken ct)
     {
-        var source = db.Messages.Where(m => m.SenderId == userId
+        var source = _context.Messages.Where(m => m.SenderId == userId
             || (m.MessageType != MessageType.Announcement && m.Recipients.Any(r => r.RecipientId == userId)));
-        return ToPageAsync(source, query, ct);
+        return await ToPageAsync(source, query, ct);
     }
-    
-    public Task<(List<Message> Items, int Total)> GetInboxAsync(string userId, PageQuery query, CancellationToken ct)
+
+    public async Task<(List<Message> Items, int Total)> GetInboxAsync(string userId, PageQuery query, CancellationToken ct)
     {
-        var source = db.Messages.Where(m => m.MessageType != MessageType.Announcement
+        var source = _context.Messages.Where(m => m.MessageType != MessageType.Announcement
             && m.Recipients.Any(r => r.RecipientId == userId));
-        return ToPageAsync(source, query, ct);
+        return await ToPageAsync(source, query, ct);
     }
-    
-    public Task<(List<Message> Items, int Total)> GetSentAsync(string userId, PageQuery query, CancellationToken ct)
+
+    public async Task<(List<Message> Items, int Total)> GetSentAsync(string userId, PageQuery query, CancellationToken ct)
     {
-        return ToPageAsync(db.Messages.Where(m => m.SenderId == userId), query, ct);
+        return await ToPageAsync(_context.Messages.Where(m => m.SenderId == userId), query, ct);
     }
-    
-    public async Task AddRecipientAsync(MessageRecipient recipient, CancellationToken ct) => await db.MessageRecipients.AddAsync(recipient, ct);
-    
-    public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
-    
+
+    public async Task AddRecipientAsync(MessageRecipient recipient, CancellationToken ct)
+    {
+        await _context.MessageRecipients.AddAsync(recipient, ct);
+    }
+
+    public async Task SaveChangesAsync(CancellationToken ct)
+    {
+        await _context.SaveChangesAsync(ct);
+    }
+
     private static async Task<(List<Message> Items, int Total)> ToPageAsync(IQueryable<Message> source, PageQuery query, CancellationToken ct)
     {
         var total = await source.CountAsync(ct);

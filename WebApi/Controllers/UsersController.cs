@@ -1,18 +1,33 @@
 using Application.Common;
-using Application.DTOs.Users;
+using Application.DTOs;
 using Application.Interfaces.Services;
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
-public class UsersController(IUserService users) : ApiControllerBase
+/// <summary>Пользователи и свой профиль.</summary>
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/users")]
+[ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status400BadRequest)]
+public class UsersController(IUserService usersService) : BaseApiController
 {
+    private readonly IUserService users = usersService;
+
+    /// <summary>Список активных пользователей.</summary>
     [HttpGet]
-    public async Task<IActionResult> GetUsers([FromQuery] PageQuery query, CancellationToken ct) => Result(await users.GetUsersAsync(query, true, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<UserDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetUsers([FromQuery] PageQuery query, CancellationToken ct) => ToResult(await users.GetUsersAsync(query, true, ct));
+
+    /// <summary>Пользователь по идентификатору.</summary>
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(string id, CancellationToken ct) => Result(await users.GetUserByIdAsync(id, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<UserDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById(string id, CancellationToken ct) => ToResult(await users.GetUserByIdAsync(id, ct));
+
+    /// <summary>Изменить свой профиль.</summary>
     [HttpPut("profile")]
-    public async Task<IActionResult> UpdateProfile(UpdateProfileDto dto, CancellationToken ct) => Result(await users.UpdateProfileAsync(UserId, dto, ct));
+    [ProducesResponseType(typeof(ApiResponse<UserDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto request, CancellationToken ct) => ToResult(await users.UpdateProfileAsync(UserId, request, ct));
 }

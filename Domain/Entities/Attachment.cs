@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Domain.Common;
 
 namespace Domain.Entities;
@@ -8,9 +9,13 @@ public class Attachment : BaseEntity
     public Message? Message { get; set; }
     public Guid? ReplyId { get; set; }
     public MessageReply? Reply { get; set; }
-    public string FileName { get; set; } = string.Empty;
-    public string StorageKey { get; set; } = string.Empty;
-    public string ContentType { get; set; } = string.Empty;
+    [Required]
+    [MaxLength(200)]
+    public string FileName { get; set; } = null!;
+    [Required]
+    public string StorageKey { get; set; } = null!;
+    [Required]
+    public string ContentType { get; set; } = null!;
     public long FileSize { get; set; }
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
 }

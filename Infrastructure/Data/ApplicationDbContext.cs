@@ -6,12 +6,12 @@ namespace Infrastructure.Data;
 
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityUserContext<AppUser>(options)
 {
-    public DbSet<Message> Messages => Set<Message>();
-    public DbSet<MessageRecipient> MessageRecipients => Set<MessageRecipient>();
-    public DbSet<MessageReply> MessageReplies => Set<MessageReply>();
-    public DbSet<Attachment> Attachments => Set<Attachment>();
-    public DbSet<Notification> Notifications => Set<Notification>();
-    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<Message> Messages { get; set; }
+    public DbSet<MessageRecipient> MessageRecipients { get; set; }
+    public DbSet<MessageReply> MessageReplies { get; set; }
+    public DbSet<Attachment> Attachments { get; set; }
+    public DbSet<Notification> Notifications { get; set; }
+    public DbSet<AuditLog> AuditLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

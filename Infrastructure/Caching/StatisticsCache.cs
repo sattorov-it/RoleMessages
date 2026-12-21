@@ -1,4 +1,4 @@
-using Application.DTOs.Admin;
+using Application.DTOs;
 using Application.Interfaces.Services;
 using Microsoft.Extensions.Caching.Memory;
 

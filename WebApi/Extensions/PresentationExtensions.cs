@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Serialization;
 using Application.Common;
 using Application.Interfaces.Services;
@@ -16,7 +17,7 @@ public static class PresentationExtensions
             .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = context =>
             {
                 var errors = context.ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
-                return new BadRequestObjectResult(ApiResponse<object>.Fail(400, "Validation failed", errors));
+                return new BadRequestObjectResult(new ApiResponse<object>(HttpStatusCode.BadRequest, "Validation failed") { Errors = errors });
             });
 
         services.AddApiVersioning(options => options.DefaultApiVersion = new ApiVersion(1, 0))

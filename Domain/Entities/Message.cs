@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Domain.Common;
 using Domain.Enums;
 using Domain.Interfaces;
@@ -6,10 +7,15 @@ namespace Domain.Entities;
 
 public class Message : BaseEntity, ISoftDelete
 {
-    public string SenderId { get; set; } = string.Empty;
+    [Required]
+    public string SenderId { get; set; } = null!;
     public AppUser? Sender { get; set; }
-    public string Subject { get; set; } = string.Empty;
-    public string Content { get; set; } = string.Empty;
+    [Required]
+    [MaxLength(200)]
+    public string Subject { get; set; } = null!;
+    [Required]
+    [MaxLength(5000)]
+    public string Content { get; set; } = null!;
     public MessageType MessageType { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }

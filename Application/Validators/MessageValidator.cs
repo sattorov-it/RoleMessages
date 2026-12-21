@@ -1,5 +1,4 @@
-using Application.DTOs.Messages;
-using Application.DTOs.Replies;
+using Application.DTOs;
 using Domain.Enums;
 
 namespace Application.Validators;

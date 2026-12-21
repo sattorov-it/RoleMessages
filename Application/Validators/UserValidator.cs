@@ -1,4 +1,4 @@
-using Application.DTOs.Users;
+using Application.DTOs;
 
 namespace Application.Validators;
 

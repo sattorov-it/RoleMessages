@@ -1,11 +1,20 @@
-using Application.DTOs.Attachments;
+using Application.Common;
+using Application.DTOs;
 using Application.Interfaces.Services;
+using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
-public class AttachmentsController(IAttachmentService attachments) : ApiControllerBase
+/// <summary>Вложения сообщений и ответов.</summary>
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/attachments")]
+[ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status400BadRequest)]
+public class AttachmentsController(IAttachmentService attachmentsService) : BaseApiController
 {
+    private readonly IAttachmentService attachments = attachmentsService;
+
+    /// <summary>Загрузить файл к своему сообщению или ответу.</summary>
     [HttpPost]
     [RequestSizeLimit(11 * 1024 * 1024)]
     public async Task<IActionResult> Upload(IFormFile file, [FromForm] Guid? messageId, [FromForm] Guid? replyId, CancellationToken ct)
@@ -20,20 +29,21 @@ public class AttachmentsController(IAttachmentService attachments) : ApiControll
             FileSize = file.Length,
             Content = stream
         };
-        return Result(await attachments.UploadAsync(UserId, dto, ct));
+        return ToResult(await attachments.UploadAsync(UserId, dto, ct));
     }
     
-    // Успешный ответ здесь это сам файл, а не ApiResponse
+    /// <summary>Скачать файл. Успешный ответ это сам файл, а не ApiResponse.</summary>
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Download(Guid id, CancellationToken ct)
     {
         var result = await attachments.DownloadAsync(UserId, id, ct);
         if (!result.Success)
-            return Result(result);
+            return ToResult(result);
     
         return File(result.Data!.Content, result.Data.ContentType, result.Data.FileName);
     }
     
+    /// <summary>Удалить свой файл.</summary>
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken ct) => Result(await attachments.DeleteAsync(UserId, id, ct));
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct) => ToResult(await attachments.DeleteAsync(UserId, id, ct));
 }

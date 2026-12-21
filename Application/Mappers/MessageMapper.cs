@@ -1,46 +1,11 @@
-using Application.DTOs.Attachments;
-using Application.DTOs.Messages;
-using Application.DTOs.Replies;
-using Application.DTOs.Users;
+using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 
-namespace Application.Services;
+namespace Application.Mappers;
 
-public static class Mapper
+public static class MessageMapper
 {
-    public static UserDto ToDto(AppUser user) => new()
-    {
-        Id = user.Id,
-        FirstName = user.FirstName,
-        LastName = user.LastName,
-        Email = user.Email ?? "",
-        UserName = user.UserName ?? "",
-        Role = user.Role,
-        IsBlocked = user.IsBlocked,
-        CreatedAt = user.CreatedAt
-    };
-
-    public static AttachmentDto ToDto(Attachment a) => new()
-    {
-        Id = a.Id,
-        FileName = a.FileName,
-        ContentType = a.ContentType,
-        FileSize = a.FileSize,
-        UploadedAt = a.UploadedAt
-    };
-
-    public static ReplyDto ToDto(MessageReply reply) => new()
-    {
-        Id = reply.Id,
-        MessageId = reply.MessageId,
-        SenderId = reply.SenderId,
-        SenderName = reply.Sender?.FullName ?? "",
-        Content = reply.Content,
-        CreatedAt = reply.CreatedAt,
-        Attachments = reply.Attachments.Select(ToDto).ToList()
-    };
-
     public static MessageResponseDto ToDto(Message message, string userId) => new()
     {
         Id = message.Id,
@@ -56,7 +21,7 @@ public static class Mapper
         RecipientIds = message.MessageType == MessageType.Announcement
             ? new List<string>()
             : message.Recipients.Select(r => r.RecipientId).ToList(),
-        Attachments = message.Attachments.Select(ToDto).ToList()
+        Attachments = message.Attachments.Select(AttachmentMapper.ToDto).ToList()
     };
 
     public static MessageListDto ToListDto(Message message, string userId) => new()
@@ -67,6 +32,16 @@ public static class Mapper
         MessageType = message.MessageType,
         CreatedAt = message.CreatedAt,
         IsRead = IsRead(message, userId)
+    };
+
+    public static FeedItemDto ToFeedItem(Message message) => new()
+    {
+        Id = message.Id,
+        Title = message.Subject,
+        Content = message.Content,
+        SenderName = message.Sender?.FullName,
+        MessageType = message.MessageType,
+        CreatedAt = message.CreatedAt
     };
 
     private static bool IsRead(Message message, string userId)

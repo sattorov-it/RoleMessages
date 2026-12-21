@@ -1,7 +1,12 @@
-namespace Application.DTOs.Users;
+using System.ComponentModel.DataAnnotations;
+namespace Application.DTOs;
 
 public class UpdateProfileDto
 {
-    public string FirstName { get; set; } = string.Empty;
-    public string LastName { get; set; } = string.Empty;
+    [Required]
+    [MaxLength(50)]
+    public string FirstName { get; set; } = null!;
+    [Required]
+    [MaxLength(50)]
+    public string LastName { get; set; } = null!;
 }

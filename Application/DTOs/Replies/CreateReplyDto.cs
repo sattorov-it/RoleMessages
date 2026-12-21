@@ -1,6 +1,9 @@
-namespace Application.DTOs.Replies;
+using System.ComponentModel.DataAnnotations;
+namespace Application.DTOs;
 
 public class CreateReplyDto
 {
-    public string Content { get; set; } = string.Empty;
+    [Required]
+    [MaxLength(5000)]
+    public string Content { get; set; } = null!;
 }

@@ -7,26 +7,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class NotificationRepository(ApplicationDbContext db) : INotificationRepository
+public class NotificationRepository(ApplicationDbContext context) : INotificationRepository
 {
-    public Task AddRangeAsync(List<Notification> notifications, CancellationToken ct) => db.Notifications.AddRangeAsync(notifications, ct);
-    
+    private readonly ApplicationDbContext _context = context;
+
+    public async Task AddRangeAsync(List<Notification> notifications, CancellationToken ct)
+    {
+        await _context.Notifications.AddRangeAsync(notifications, ct);
+    }
+
     public async Task<(List<Notification> Items, int Total)> GetByUserAsync(string userId, PageQuery query, CancellationToken ct)
     {
-        var source = db.Notifications.AsNoTracking().Where(n => n.UserId == userId);
+        var source = _context.Notifications.AsNoTracking().Where(n => n.UserId == userId);
         var total = await source.CountAsync(ct);
         var items = await source.OrderByDescending(n => n.CreatedAt).Skip(query.Skip).Take(query.PageSize).ToListAsync(ct);
         return (items, total);
     }
-    
-    public Task<Notification?> GetByIdAsync(Guid id, CancellationToken ct) => db.Notifications.FirstOrDefaultAsync(n => n.Id == id, ct);
-    
-    public Task MarkAllAsReadAsync(string userId, CancellationToken ct)
+
+    public async Task<Notification?> GetByIdAsync(Guid id, CancellationToken ct)
     {
-        return db.Notifications
+        return await _context.Notifications.FirstOrDefaultAsync(n => n.Id == id, ct);
+    }
+
+    public async Task MarkAllAsReadAsync(string userId, CancellationToken ct)
+    {
+        await _context.Notifications
             .Where(n => n.UserId == userId && !n.IsRead)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsRead, true), ct);
     }
-    
-    public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+
+    public async Task SaveChangesAsync(CancellationToken ct)
+    {
+        await _context.SaveChangesAsync(ct);
+    }
 }

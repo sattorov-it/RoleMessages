@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using Application.Common;
@@ -48,12 +49,12 @@ public static class AuthenticationExtensions
                 {
                     context.HandleResponse();
                     context.Response.StatusCode = 401;
-                    await context.Response.WriteAsJsonAsync(ApiResponse<object>.Fail(401, "Unauthorized"));
+                    await context.Response.WriteAsJsonAsync(new ApiResponse<object>(HttpStatusCode.Unauthorized, "Unauthorized"));
                 },
                 OnForbidden = async context =>
                 {
                     context.Response.StatusCode = 403;
-                    await context.Response.WriteAsJsonAsync(ApiResponse<object>.Fail(403, "Access denied"));
+                    await context.Response.WriteAsJsonAsync(new ApiResponse<object>(HttpStatusCode.Forbidden, "Access denied"));
                 }
             };
         });

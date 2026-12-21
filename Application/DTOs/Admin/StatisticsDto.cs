@@ -1,4 +1,4 @@
-namespace Application.DTOs.Admin;
+namespace Application.DTOs;
 
 public class StatisticsDto
 {

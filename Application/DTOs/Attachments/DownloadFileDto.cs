@@ -1,8 +1,8 @@
-namespace Application.DTOs.Attachments;
+namespace Application.DTOs;
 
 public class DownloadFileDto
 {
-    public string FileName { get; set; } = string.Empty;
-    public string ContentType { get; set; } = string.Empty;
+    public string FileName { get; set; } = null!;
+    public string ContentType { get; set; } = null!;
     public Stream Content { get; set; } = Stream.Null;
 }

@@ -1,7 +1,9 @@
+using System.Net;
 using Application.Common;
-using Application.DTOs.Messages;
+using Application.DTOs;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services;
+using Application.Mappers;
 using Application.Validators;
 using Domain.Entities;
 using Domain.Enums;
@@ -15,11 +17,17 @@ public class MessageService(
     IAuditLogRepository audit,
     IRealtimeNotifier notifier) : IMessageService
 {
+    private readonly IMessageRepository _messages = messages;
+    private readonly IUserRepository _users = users;
+    private readonly INotificationRepository _notifications = notifications;
+    private readonly IAuditLogRepository _audit = audit;
+    private readonly IRealtimeNotifier _notifier = notifier;
+
     public async Task<ApiResponse<MessageResponseDto>> CreateMessageAsync(string userId, CreateMessageDto dto, CancellationToken ct)
     {
         var errors = MessageValidator.Validate(dto);
         if (errors.Count > 0)
-            return ApiResponse<MessageResponseDto>.Fail(400, "Validation failed", errors);
+            return new ApiResponse<MessageResponseDto>(HttpStatusCode.BadRequest, "Validation failed") { Errors = errors };
 
         var recipientIds = new List<string>();
         if (dto.MessageType != MessageType.Announcement)
@@ -27,11 +35,11 @@ public class MessageService(
             recipientIds = (dto.RecipientIds ?? new()).Distinct().Where(id => id != userId).ToList();
             var minimum = dto.MessageType == MessageType.Group ? 2 : 1;
             if (recipientIds.Count < minimum)
-                return ApiResponse<MessageResponseDto>.Fail(400, $"At least {minimum} recipient(s) required");
+                return new ApiResponse<MessageResponseDto>(HttpStatusCode.BadRequest, $"At least {minimum} recipient(s) required");
 
-            var activeIds = await users.GetActiveIdsAsync(recipientIds, ct);
+            var activeIds = await _users.GetActiveIdsAsync(recipientIds, ct);
             if (activeIds.Count != recipientIds.Count)
-                return ApiResponse<MessageResponseDto>.Fail(400, "Some recipients do not exist or are blocked");
+                return new ApiResponse<MessageResponseDto>(HttpStatusCode.BadRequest, "Some recipients do not exist or are blocked");
         }
 
         var message = new Message
@@ -44,7 +52,7 @@ public class MessageService(
         };
 
         var targets = dto.MessageType == MessageType.Announcement
-            ? (await users.GetAllActiveIdsAsync(ct)).Where(id => id != userId).ToList()
+            ? (await _users.GetAllActiveIdsAsync(ct)).Where(id => id != userId).ToList()
             : recipientIds;
 
         var newNotifications = targets.Select(id => new Notification
@@ -55,27 +63,27 @@ public class MessageService(
             Content = "Откройте, чтобы прочитать" // текст сообщения в уведомление не кладём
         }).ToList();
 
-        await messages.AddAsync(message, ct);
-        await notifications.AddRangeAsync(newNotifications, ct);
+        await _messages.AddAsync(message, ct);
+        await _notifications.AddRangeAsync(newNotifications, ct);
         // Один SaveChanges = одна транзакция: сообщение, получатели и уведомления
-        await messages.SaveChangesAsync(ct);
+        await _messages.SaveChangesAsync(ct);
 
-        var saved = await messages.GetByIdAsync(message.Id, ct);
-        var result = Mapper.ToDto(saved!, userId);
+        var saved = await _messages.GetByIdAsync(message.Id, ct);
+        var result = MessageMapper.ToDto(saved!, userId);
 
-        var pushed = Mapper.ToDto(saved!, userId);
+        var pushed = MessageMapper.ToDto(saved!, userId);
         pushed.IsRead = false;
-        await notifier.ReceiveMessageAsync(targets, pushed);
-        await notifier.ReceiveNotificationsAsync(newNotifications);
+        await _notifier.ReceiveMessageAsync(targets, pushed);
+        await _notifier.ReceiveNotificationsAsync(newNotifications);
 
-        return ApiResponse<MessageResponseDto>.Ok(result, "Message created successfully", 201);
+        return new ApiResponse<MessageResponseDto>(HttpStatusCode.Created, "Message created successfully", result);
     }
 
     public async Task<ApiResponse<PagedResult<FeedItemDto>>> GetFeedAsync(string userId, PageQuery query, CancellationToken ct)
     {
-        var (items, total) = await messages.GetFeedAsync(query, ct);
+        var (items, total) = await _messages.GetFeedAsync(query, ct);
         var feed = items.Select(message => ToFeedItem(message, userId)).ToList();
-        return ApiResponse<PagedResult<FeedItemDto>>.Ok(query.ToResult(feed, total));
+        return new ApiResponse<PagedResult<FeedItemDto>>(HttpStatusCode.OK, "Success", query.ToResult(feed, total));
     }
 
     private static FeedItemDto ToFeedItem(Message message, string userId)
@@ -83,89 +91,81 @@ public class MessageService(
         if (!AccessRules.CanRead(message, userId))
             return new FeedItemDto { IsConfidential = true, Title = "Конфиденциальное сообщение" };
 
-        return new FeedItemDto
-        {
-            Id = message.Id,
-            Title = message.Subject,
-            Content = message.Content,
-            SenderName = message.Sender?.FullName,
-            MessageType = message.MessageType,
-            CreatedAt = message.CreatedAt
-        };
+        return MessageMapper.ToFeedItem(message);
     }
 
     public async Task<ApiResponse<MessageResponseDto>> GetMessageByIdAsync(string userId, Guid id, CancellationToken ct)
     {
-        var message = await messages.GetByIdAsync(id, ct);
+        var message = await _messages.GetByIdAsync(id, ct);
         if (message == null)
-            return ApiResponse<MessageResponseDto>.Fail(404, "Message not found");
+            return new ApiResponse<MessageResponseDto>(HttpStatusCode.NotFound, "Message not found");
         if (!AccessRules.CanRead(message, userId))
-            return ApiResponse<MessageResponseDto>.Fail(403, "Access denied");
+            return new ApiResponse<MessageResponseDto>(HttpStatusCode.Forbidden, "Access denied");
 
-        return ApiResponse<MessageResponseDto>.Ok(Mapper.ToDto(message, userId));
+        return new ApiResponse<MessageResponseDto>(HttpStatusCode.OK, "Success", MessageMapper.ToDto(message, userId));
     }
 
     public async Task<ApiResponse<PagedResult<MessageListDto>>> GetMyMessagesAsync(string userId, PageQuery query, CancellationToken ct)
     {
-        return ToList(await messages.GetMyAsync(userId, query, ct), userId, query);
+        return ToList(await _messages.GetMyAsync(userId, query, ct), userId, query);
     }
 
     public async Task<ApiResponse<PagedResult<MessageListDto>>> GetInboxAsync(string userId, PageQuery query, CancellationToken ct)
     {
-        return ToList(await messages.GetInboxAsync(userId, query, ct), userId, query);
+        return ToList(await _messages.GetInboxAsync(userId, query, ct), userId, query);
     }
 
     public async Task<ApiResponse<PagedResult<MessageListDto>>> GetSentMessagesAsync(string userId, PageQuery query, CancellationToken ct)
     {
-        return ToList(await messages.GetSentAsync(userId, query, ct), userId, query);
+        return ToList(await _messages.GetSentAsync(userId, query, ct), userId, query);
     }
 
     private static ApiResponse<PagedResult<MessageListDto>> ToList((List<Message> Items, int Total) page, string userId, PageQuery query)
     {
-        var items = page.Items.Select(m => Mapper.ToListDto(m, userId)).ToList();
-        return ApiResponse<PagedResult<MessageListDto>>.Ok(query.ToResult(items, page.Total));
+        var items = page.Items.Select(m => MessageMapper.ToListDto(m, userId)).ToList();
+        return new ApiResponse<PagedResult<MessageListDto>>(HttpStatusCode.OK, "Success", query.ToResult(items, page.Total));
     }
 
     public async Task<ApiResponse<object>> MarkAsReadAsync(string userId, Guid id, CancellationToken ct)
     {
-        var message = await messages.GetByIdAsync(id, ct);
+        var message = await _messages.GetByIdAsync(id, ct);
         if (message == null)
-            return ApiResponse<object>.Fail(404, "Message not found");
+            return new ApiResponse<object>(HttpStatusCode.NotFound, "Message not found");
         if (!AccessRules.CanRead(message, userId))
-            return ApiResponse<object>.Fail(403, "Access denied");
+            return new ApiResponse<object>(HttpStatusCode.Forbidden, "Access denied");
         if (message.SenderId == userId)
-            return ApiResponse<object>.Ok(null, "Marked as read");
+            return new ApiResponse<object>(HttpStatusCode.OK, "Marked as read");
 
         var recipient = message.Recipients.FirstOrDefault(r => r.RecipientId == userId);
         if (recipient == null) // объявление: создаём отметку о прочтении
         {
             recipient = new MessageRecipient { MessageId = id, RecipientId = userId };
-            await messages.AddRecipientAsync(recipient, ct);
+            await _messages.AddRecipientAsync(recipient, ct);
         }
 
         if (!recipient.IsRead)
         {
             recipient.IsRead = true;
             recipient.ReadAt = DateTime.UtcNow;
-            await messages.SaveChangesAsync(ct);
-            await notifier.MessageReadAsync(message.SenderId, id, userId);
+            await _messages.SaveChangesAsync(ct);
+            await _notifier.MessageReadAsync(message.SenderId, id, userId);
         }
 
-        return ApiResponse<object>.Ok(null, "Marked as read");
+        return new ApiResponse<object>(HttpStatusCode.OK, "Marked as read");
     }
 
     public async Task<ApiResponse<object>> DeleteMessageAsync(string userId, Guid id, CancellationToken ct)
     {
-        var message = await messages.GetByIdAsync(id, ct);
+        var message = await _messages.GetByIdAsync(id, ct);
         if (message == null)
-            return ApiResponse<object>.Fail(404, "Message not found");
+            return new ApiResponse<object>(HttpStatusCode.NotFound, "Message not found");
         if (message.SenderId != userId)
-            return ApiResponse<object>.Fail(403, "Only the sender can delete the message");
+            return new ApiResponse<object>(HttpStatusCode.Forbidden, "Only the sender can delete the message");
 
         message.IsDeleted = true;
         message.UpdatedAt = DateTime.UtcNow;
-        audit.Add(userId, "DeleteMessage", "Message", id.ToString());
-        await messages.SaveChangesAsync(ct);
-        return ApiResponse<object>.Ok(null, "Message deleted");
+        _audit.Add(userId, "DeleteMessage", "Message", id.ToString());
+        await _messages.SaveChangesAsync(ct);
+        return new ApiResponse<object>(HttpStatusCode.OK, "Message deleted");
     }
 }

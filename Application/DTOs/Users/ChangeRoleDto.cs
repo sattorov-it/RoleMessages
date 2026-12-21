@@ -1,6 +1,6 @@
 using Domain.Enums;
 
-namespace Application.DTOs.Users;
+namespace Application.DTOs;
 
 public class ChangeRoleDto
 {

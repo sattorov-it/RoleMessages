@@ -1,7 +1,10 @@
-namespace Application.DTOs.Auth;
+using System.ComponentModel.DataAnnotations;
+namespace Application.DTOs;
 
 public class ChangePasswordDto
 {
-    public string CurrentPassword { get; set; } = string.Empty;
-    public string NewPassword { get; set; } = string.Empty;
+    [Required]
+    public string CurrentPassword { get; set; } = null!;
+    [Required]
+    public string NewPassword { get; set; } = null!;
 }

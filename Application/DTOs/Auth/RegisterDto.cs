@@ -1,10 +1,19 @@
-namespace Application.DTOs.Auth;
+using System.ComponentModel.DataAnnotations;
+namespace Application.DTOs;
 
 public class RegisterDto
 {
-    public string FirstName { get; set; } = string.Empty;
-    public string LastName { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
-    public string UserName { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
+    [Required]
+    [MaxLength(50)]
+    public string FirstName { get; set; } = null!;
+    [Required]
+    [MaxLength(50)]
+    public string LastName { get; set; } = null!;
+    [Required]
+    [EmailAddress]
+    public string Email { get; set; } = null!;
+    [Required]
+    public string UserName { get; set; } = null!;
+    [Required]
+    public string Password { get; set; } = null!;
 }

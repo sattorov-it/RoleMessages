@@ -1,4 +1,4 @@
-using Application.DTOs.Messages;
+using Application.DTOs;
 using Domain.Entities;
 
 namespace Application.Interfaces.Services;

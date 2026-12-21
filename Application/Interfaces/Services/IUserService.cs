@@ -1,5 +1,5 @@
 using Application.Common;
-using Application.DTOs.Users;
+using Application.DTOs;
 using Domain.Enums;
 
 namespace Application.Interfaces.Services;

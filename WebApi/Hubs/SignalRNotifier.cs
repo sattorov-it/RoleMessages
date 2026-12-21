@@ -1,4 +1,4 @@
-using Application.DTOs.Messages;
+using Application.DTOs;
 using Application.Interfaces.Services;
 using Domain.Entities;
 using Microsoft.AspNetCore.SignalR;

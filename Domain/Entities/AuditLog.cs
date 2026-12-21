@@ -1,13 +1,19 @@
+using System.ComponentModel.DataAnnotations;
 using Domain.Common;
 
 namespace Domain.Entities;
 
 public class AuditLog : BaseEntity
 {
-    public string UserId { get; set; } = string.Empty;
-    public string Action { get; set; } = string.Empty;
-    public string EntityName { get; set; } = string.Empty;
-    public string EntityId { get; set; } = string.Empty;
-    public string Details { get; set; } = string.Empty;
+    [Required]
+    public string UserId { get; set; } = null!;
+    [Required]
+    public string Action { get; set; } = null!;
+    [Required]
+    public string EntityName { get; set; } = null!;
+    [Required]
+    public string EntityId { get; set; } = null!;
+    [Required]
+    public string Details { get; set; } = null!;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

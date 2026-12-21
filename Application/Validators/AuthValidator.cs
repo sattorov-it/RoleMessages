@@ -1,4 +1,4 @@
-using Application.DTOs.Auth;
+using Application.DTOs;
 
 namespace Application.Validators;
 

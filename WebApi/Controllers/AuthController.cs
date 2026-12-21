@@ -1,20 +1,34 @@
-using Application.DTOs.Auth;
+using Application.Common;
+using Application.DTOs;
 using Application.Interfaces.Services;
+using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
-public class AuthController(IAuthService auth) : ApiControllerBase
+/// <summary>Регистрация, вход и смена пароля.</summary>
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/auth")]
+[ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status400BadRequest)]
+public class AuthController(IAuthService authService) : BaseApiController
 {
+    private readonly IAuthService auth = authService;
+
+    /// <summary>Регистрация. Новый пользователь получает роль Employee.</summary>
     [AllowAnonymous]
     [HttpPost("register")]
-    public async Task<IActionResult> Register(RegisterDto dto, CancellationToken ct) => Result(await auth.RegisterAsync(dto, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<AuthResponseDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> Register([FromBody] RegisterDto request, CancellationToken ct) => ToResult(await auth.RegisterAsync(request, ct));
+
+    /// <summary>Вход по email и паролю.</summary>
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<IActionResult> Login(LoginDto dto, CancellationToken ct) => Result(await auth.LoginAsync(dto, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<AuthResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Login([FromBody] LoginDto request, CancellationToken ct) => ToResult(await auth.LoginAsync(request, ct));
+
+    /// <summary>Смена пароля. После неё нужно войти заново.</summary>
     [HttpPost("change-password")]
-    public async Task<IActionResult> ChangePassword(ChangePasswordDto dto, CancellationToken ct) => Result(await auth.ChangePasswordAsync(UserId, dto, ct));
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto request, CancellationToken ct) => ToResult(await auth.ChangePasswordAsync(UserId, request, ct));
 }

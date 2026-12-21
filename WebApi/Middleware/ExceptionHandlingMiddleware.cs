@@ -1,3 +1,4 @@
+using System.Net;
 using Application.Common;
 
 namespace WebApi.Middleware;
@@ -16,7 +17,7 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
             logger.LogError(ex, "Unhandled error");
             var status = ex is BadHttpRequestException bad ? bad.StatusCode : 500;
             context.Response.StatusCode = status;
-            await context.Response.WriteAsJsonAsync(ApiResponse<object>.Fail(status, status == 500 ? "Internal server error" : "Bad request"));
+            await context.Response.WriteAsJsonAsync(new ApiResponse<object>((HttpStatusCode)status, status == 500 ? "Internal server error" : "Bad request"));
         }
     }
 }

@@ -1,29 +1,53 @@
 using Application.Common;
-using Application.DTOs.Users;
+using Application.DTOs;
 using Application.Interfaces.Services;
+using Asp.Versioning;
+using Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
-[Authorize(Roles = "Admin")]
-public class AdminController(IUserService users, IAdminService admin) : ApiControllerBase
+/// <summary>Управление системой. Только Admin.</summary>
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/admin")]
+[ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status400BadRequest)]
+[Authorize(Roles = Roles.AdminOnly)]
+public class AdminController(IUserService usersService, IAdminService adminService) : BaseApiController
 {
+    private readonly IUserService users = usersService;
+    private readonly IAdminService admin = adminService;
+
+    /// <summary>Все пользователи, включая заблокированных.</summary>
     [HttpGet("users")]
-    public async Task<IActionResult> GetUsers([FromQuery] PageQuery query, CancellationToken ct) => Result(await users.GetUsersAsync(query, false, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<UserDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetUsers([FromQuery] PageQuery query, CancellationToken ct) => ToResult(await users.GetUsersAsync(query, false, ct));
+
+    /// <summary>Изменить роль пользователя.</summary>
     [HttpPut("users/{id}/role")]
-    public async Task<IActionResult> ChangeRole(string id, ChangeRoleDto dto, CancellationToken ct) => Result(await users.ChangeUserRoleAsync(UserId, id, dto.Role, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<UserDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChangeRole(string id, [FromBody] ChangeRoleDto request, CancellationToken ct) => ToResult(await users.ChangeUserRoleAsync(UserId, id, request.Role, ct));
+
+    /// <summary>Заблокировать пользователя.</summary>
     [HttpPut("users/{id}/block")]
-    public async Task<IActionResult> Block(string id, CancellationToken ct) => Result(await users.BlockUserAsync(UserId, id, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<UserDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Block(string id, CancellationToken ct) => ToResult(await users.BlockUserAsync(UserId, id, ct));
+
+    /// <summary>Разблокировать пользователя.</summary>
     [HttpPut("users/{id}/unblock")]
-    public async Task<IActionResult> Unblock(string id, CancellationToken ct) => Result(await users.UnblockUserAsync(UserId, id, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<UserDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Unblock(string id, CancellationToken ct) => ToResult(await users.UnblockUserAsync(UserId, id, ct));
+
+    /// <summary>Статистика системы.</summary>
     [HttpGet("statistics")]
-    public async Task<IActionResult> Statistics(CancellationToken ct) => Result(await admin.GetStatisticsAsync(ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<StatisticsDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Statistics(CancellationToken ct) => ToResult(await admin.GetStatisticsAsync(ct));
+
+    /// <summary>Журнал действий.</summary>
     [HttpGet("audit-logs")]
-    public async Task<IActionResult> AuditLogs([FromQuery] PageQuery query, CancellationToken ct) => Result(await admin.GetAuditLogsAsync(query, ct));
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<AuditLogDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> AuditLogs([FromQuery] PageQuery query, CancellationToken ct) => ToResult(await admin.GetAuditLogsAsync(query, ct));
 }

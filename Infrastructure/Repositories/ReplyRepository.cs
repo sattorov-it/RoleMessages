@@ -7,24 +7,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class ReplyRepository(ApplicationDbContext db) : IReplyRepository
+public class ReplyRepository(ApplicationDbContext context) : IReplyRepository
 {
-    public async Task AddAsync(MessageReply reply, CancellationToken ct) => await db.MessageReplies.AddAsync(reply, ct);
-    
-    public Task<MessageReply?> GetByIdAsync(Guid id, CancellationToken ct)
+    private readonly ApplicationDbContext _context = context;
+
+    public async Task AddAsync(MessageReply reply, CancellationToken ct)
+    {
+        await _context.MessageReplies.AddAsync(reply, ct);
+    }
+
+    public async Task<MessageReply?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         // Фильтр отключён, чтобы сервис сам проверил IsDeleted у сообщения
-        return db.MessageReplies
+        return await _context.MessageReplies
             .IgnoreQueryFilters()
             .Include(r => r.Message)
             .Include(r => r.Sender)
             .Include(r => r.Attachments)
             .FirstOrDefaultAsync(r => r.Id == id, ct);
     }
-    
+
     public async Task<(List<MessageReply> Items, int Total)> GetByMessageAsync(Guid messageId, PageQuery query, CancellationToken ct)
     {
-        var source = db.MessageReplies.AsNoTracking().Where(r => r.MessageId == messageId);
+        var source = _context.MessageReplies.AsNoTracking().Where(r => r.MessageId == messageId);
         var total = await source.CountAsync(ct);
         var items = await source
             .Include(r => r.Sender)
@@ -35,8 +40,14 @@ public class ReplyRepository(ApplicationDbContext db) : IReplyRepository
             .ToListAsync(ct);
         return (items, total);
     }
-    
-    public void Remove(MessageReply reply) => db.MessageReplies.Remove(reply);
-    
-    public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+
+    public void Remove(MessageReply reply)
+    {
+        _context.MessageReplies.Remove(reply);
+    }
+
+    public async Task SaveChangesAsync(CancellationToken ct)
+    {
+        await _context.SaveChangesAsync(ct);
+    }
 }

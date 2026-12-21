@@ -1,5 +1,5 @@
 using Application.Common;
-using Application.DTOs.Auth;
+using Application.DTOs;
 
 namespace Application.Interfaces.Services;
 

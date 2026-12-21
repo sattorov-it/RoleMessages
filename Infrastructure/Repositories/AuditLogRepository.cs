@@ -7,11 +7,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class AuditLogRepository(ApplicationDbContext db) : IAuditLogRepository
+public class AuditLogRepository(ApplicationDbContext context) : IAuditLogRepository
 {
+    private readonly ApplicationDbContext _context = context;
+
     public void Add(string userId, string action, string entityName, string entityId, string details = "")
     {
-        db.AuditLogs.Add(new AuditLog
+        _context.AuditLogs.Add(new AuditLog
         {
             UserId = userId,
             Action = action,
@@ -20,11 +22,11 @@ public class AuditLogRepository(ApplicationDbContext db) : IAuditLogRepository
             Details = details
         });
     }
-    
+
     public async Task<(List<AuditLog> Items, int Total)> GetPageAsync(PageQuery query, CancellationToken ct)
     {
-        var total = await db.AuditLogs.CountAsync(ct);
-        var items = await db.AuditLogs.AsNoTracking().OrderByDescending(a => a.CreatedAt).Skip(query.Skip).Take(query.PageSize).ToListAsync(ct);
+        var total = await _context.AuditLogs.CountAsync(ct);
+        var items = await _context.AuditLogs.AsNoTracking().OrderByDescending(a => a.CreatedAt).Skip(query.Skip).Take(query.PageSize).ToListAsync(ct);
         return (items, total);
     }
 }

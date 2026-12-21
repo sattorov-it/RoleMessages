@@ -1,5 +1,6 @@
+using System.Net;
 using Application.Common;
-using Application.DTOs.Messages;
+using Application.DTOs;
 using Application.Services;
 using Domain.Enums;
 using Xunit;
@@ -28,7 +29,7 @@ public class MessageAccessTests
     {
         var id = await Send(MessageType.Private);
         var result = await _service.GetMessageByIdAsync("stranger", id, default);
-        Assert.Equal(403, result.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, result.StatusCode);
         Assert.Null(result.Data);
     }
 
@@ -70,14 +71,14 @@ public class MessageAccessTests
     public async Task Stranger_cannot_delete_or_mark_as_read()
     {
         var id = await Send(MessageType.Private);
-        Assert.Equal(403, (await _service.DeleteMessageAsync("stranger", id, default)).StatusCode);
-        Assert.Equal(403, (await _service.MarkAsReadAsync("stranger", id, default)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _service.DeleteMessageAsync("stranger", id, default)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _service.MarkAsReadAsync("stranger", id, default)).StatusCode);
     }
 
     [Fact]
     public async Task Group_message_needs_two_recipients()
     {
         var dto = new CreateMessageDto { Subject = "S", Content = "C", MessageType = MessageType.Group, RecipientIds = new() { "recipient" } };
-        Assert.Equal(400, (await _service.CreateMessageAsync("sender", dto, default)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _service.CreateMessageAsync("sender", dto, default)).StatusCode);
     }
 }

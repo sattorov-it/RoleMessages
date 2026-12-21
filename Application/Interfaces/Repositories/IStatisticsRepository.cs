@@ -1,8 +1,9 @@
 using Application.Common;
+using Application.DTOs;
 
 namespace Application.Interfaces.Repositories;
 
 public interface IStatisticsRepository
 {
-    Task<Application.DTOs.Admin.StatisticsDto> GetAsync(CancellationToken ct);
+    Task<StatisticsDto> GetAsync(CancellationToken ct);
 }

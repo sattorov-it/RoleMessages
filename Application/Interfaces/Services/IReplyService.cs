@@ -1,5 +1,5 @@
 using Application.Common;
-using Application.DTOs.Replies;
+using Application.DTOs;
 
 namespace Application.Interfaces.Services;
 

@@ -1,33 +1,60 @@
 using Application.Common;
-using Application.DTOs.Messages;
+using Application.DTOs;
 using Application.Interfaces.Services;
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
-public class MessagesController(IMessageService messages) : ApiControllerBase
+/// <summary>Сообщения и объявления.</summary>
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/messages")]
+[ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status400BadRequest)]
+public class MessagesController(IMessageService messagesService) : BaseApiController
 {
+    private readonly IMessageService messages = messagesService;
+
+    /// <summary>Отправить сообщение или объявление.</summary>
     [HttpPost]
-    public async Task<IActionResult> Create(CreateMessageDto dto, CancellationToken ct) => Result(await messages.CreateMessageAsync(UserId, dto, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<MessageResponseDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create([FromBody] CreateMessageDto request, CancellationToken ct) => ToResult(await messages.CreateMessageAsync(UserId, request, ct));
+
+    /// <summary>Общая лента. Чужие личные и групповые сообщения скрыты.</summary>
     [HttpGet("feed")]
-    public async Task<IActionResult> Feed([FromQuery] PageQuery query, CancellationToken ct) => Result(await messages.GetFeedAsync(UserId, query, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<FeedItemDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Feed([FromQuery] PageQuery query, CancellationToken ct) => ToResult(await messages.GetFeedAsync(UserId, query, ct));
+
+    /// <summary>Все свои сообщения: отправленные и полученные.</summary>
     [HttpGet("my")]
-    public async Task<IActionResult> My([FromQuery] PageQuery query, CancellationToken ct) => Result(await messages.GetMyMessagesAsync(UserId, query, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<MessageListDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> My([FromQuery] PageQuery query, CancellationToken ct) => ToResult(await messages.GetMyMessagesAsync(UserId, query, ct));
+
+    /// <summary>Входящие сообщения.</summary>
     [HttpGet("inbox")]
-    public async Task<IActionResult> Inbox([FromQuery] PageQuery query, CancellationToken ct) => Result(await messages.GetInboxAsync(UserId, query, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<MessageListDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Inbox([FromQuery] PageQuery query, CancellationToken ct) => ToResult(await messages.GetInboxAsync(UserId, query, ct));
+
+    /// <summary>Отправленные сообщения.</summary>
     [HttpGet("sent")]
-    public async Task<IActionResult> Sent([FromQuery] PageQuery query, CancellationToken ct) => Result(await messages.GetSentMessagesAsync(UserId, query, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<MessageListDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Sent([FromQuery] PageQuery query, CancellationToken ct) => ToResult(await messages.GetSentMessagesAsync(UserId, query, ct));
+
+    /// <summary>Сообщение по идентификатору. 403, если нет доступа.</summary>
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetById(Guid id, CancellationToken ct) => Result(await messages.GetMessageByIdAsync(UserId, id, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<MessageResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken ct) => ToResult(await messages.GetMessageByIdAsync(UserId, id, ct));
+
+    /// <summary>Отметить как прочитанное.</summary>
     [HttpPut("{id:guid}/read")]
-    public async Task<IActionResult> MarkAsRead(Guid id, CancellationToken ct) => Result(await messages.MarkAsReadAsync(UserId, id, ct));
-    
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> MarkAsRead(Guid id, CancellationToken ct) => ToResult(await messages.MarkAsReadAsync(UserId, id, ct));
+
+    /// <summary>Удалить своё сообщение.</summary>
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken ct) => Result(await messages.DeleteMessageAsync(UserId, id, ct));
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct) => ToResult(await messages.DeleteMessageAsync(UserId, id, ct));
 }

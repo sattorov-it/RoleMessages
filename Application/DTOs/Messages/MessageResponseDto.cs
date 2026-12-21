@@ -1,15 +1,14 @@
-using Application.DTOs.Attachments;
 using Domain.Enums;
 
-namespace Application.DTOs.Messages;
+namespace Application.DTOs;
 
 public class MessageResponseDto
 {
     public Guid Id { get; set; }
-    public string Subject { get; set; } = string.Empty;
-    public string Content { get; set; } = string.Empty;
-    public string SenderId { get; set; } = string.Empty;
-    public string SenderName { get; set; } = string.Empty;
+    public string Subject { get; set; } = null!;
+    public string Content { get; set; } = null!;
+    public string SenderId { get; set; } = null!;
+    public string SenderName { get; set; } = null!;
     public MessageType MessageType { get; set; }
     public MessageStatus Status { get; set; }
     public DateTime CreatedAt { get; set; }
