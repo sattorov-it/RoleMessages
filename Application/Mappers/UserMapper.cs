@@ -11,6 +11,7 @@ public static class UserMapper
         FirstName = user.FirstName,
         LastName = user.LastName,
         Email = user.Email ?? "",
+        Phone = user.PhoneNumber ?? "",
         UserName = user.UserName ?? "",
         Role = user.Role,
         IsBlocked = user.IsBlocked,

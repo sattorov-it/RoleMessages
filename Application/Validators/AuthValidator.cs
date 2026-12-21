@@ -1,3 +1,4 @@
+using Application.Common;
 using Application.DTOs;
 
 namespace Application.Validators;
@@ -9,8 +10,8 @@ public static class AuthValidator
         var errors = new List<string>();
         if (string.IsNullOrWhiteSpace(dto.FirstName) || dto.FirstName.Length > 50) errors.Add("FirstName is required (max 50)");
         if (string.IsNullOrWhiteSpace(dto.LastName) || dto.LastName.Length > 50) errors.Add("LastName is required (max 50)");
-        if (string.IsNullOrWhiteSpace(dto.Email) || !dto.Email.Contains('@')) errors.Add("Valid Email is required");
-        if (string.IsNullOrWhiteSpace(dto.UserName)) errors.Add("UserName is required");
+        if (!PhoneHelper.IsValid(PhoneHelper.OnlyDigits(dto.Phone))) errors.Add("Phone must contain from 9 to 15 digits");
+        if (!string.IsNullOrWhiteSpace(dto.Email) && !dto.Email.Contains('@')) errors.Add("Email is invalid");
         if (string.IsNullOrWhiteSpace(dto.Password)) errors.Add("Password is required");
         return errors;
     }

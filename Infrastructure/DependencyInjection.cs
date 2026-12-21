@@ -24,7 +24,7 @@ public static class DependencyInjection
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));
 
-        services.AddIdentityCore<AppUser>(options => options.User.RequireUniqueEmail = true)
+        services.AddIdentityCore<AppUser>(options => options.User.RequireUniqueEmail = false)
             .AddEntityFrameworkStores<ApplicationDbContext>();
 
         services.AddMemoryCache();

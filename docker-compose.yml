@@ -19,7 +19,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: Host=db;Database=rolemessages;Username=postgres;Password=${DB_PASSWORD}
       Jwt__Key: ${JWT_KEY:?set JWT_KEY in .env}
-      Admin__Email: ${ADMIN_EMAIL}
+      Admin__Phone: ${ADMIN_PHONE}
       Admin__Password: ${ADMIN_PASSWORD}
     volumes:
       - uploads:/app/uploads

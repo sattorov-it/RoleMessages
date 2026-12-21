@@ -11,7 +11,7 @@ cd WebApi
 dotnet user-secrets init
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=rolemessages;Username=postgres;Password=ВАШ_ПАРОЛЬ"
 dotnet user-secrets set "Jwt:Key" "длинная-случайная-строка-минимум-32-символа"
-dotnet user-secrets set "Admin:Email" "admin@example.com"
+dotnet user-secrets set "Admin:Phone" "992900000000"
 dotnet user-secrets set "Admin:Password" "Admin123!"
 cd ..
 ```
@@ -29,6 +29,8 @@ dotnet ef migrations add InitialCreate -p Infrastructure -s WebApi -o Data/Migra
 ## Docker
 
 Сначала сделайте миграцию (шаг 2, секреты из шага 1 тоже нужны), затем скопируйте `.env.example` в `.env`, измените значения и выполните `docker compose up --build`. API: http://localhost:8080/swagger
+
+Вход по номеру телефона и паролю. Email при регистрации необязателен.
 
 ## Тесты
 

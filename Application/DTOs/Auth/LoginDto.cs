@@ -4,7 +4,7 @@ namespace Application.DTOs;
 public class LoginDto
 {
     [Required]
-    public string Email { get; set; } = null!;
+    public string Phone { get; set; } = null!;
     [Required]
     public string Password { get; set; } = null!;
 }

@@ -10,10 +10,9 @@ public class RegisterDto
     [MaxLength(50)]
     public string LastName { get; set; } = null!;
     [Required]
-    [EmailAddress]
-    public string Email { get; set; } = null!;
-    [Required]
-    public string UserName { get; set; } = null!;
+    public string Phone { get; set; } = null!;
+    // email необязателен, на него приходит письмо о регистрации
+    public string? Email { get; set; }
     [Required]
     public string Password { get; set; } = null!;
 }

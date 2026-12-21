@@ -21,7 +21,7 @@ public class AuthController(IAuthService authService) : BaseApiController
     [ProducesResponseType(typeof(ApiResponse<AuthResponseDto>), StatusCodes.Status201Created)]
     public async Task<IActionResult> Register([FromBody] RegisterDto request, CancellationToken ct) => ToResult(await auth.RegisterAsync(request, ct));
 
-    /// <summary>Вход по email и паролю.</summary>
+    /// <summary>Вход по номеру телефона и паролю.</summary>
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType(typeof(ApiResponse<AuthResponseDto>), StatusCodes.Status200OK)]

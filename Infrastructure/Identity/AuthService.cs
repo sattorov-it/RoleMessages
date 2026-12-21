@@ -32,16 +32,23 @@ public class AuthService(
         if (errors.Count > 0)
             return new ApiResponse<AuthResponseDto>(HttpStatusCode.BadRequest, "Validation failed") { Errors = errors };
 
-        if (await _userManager.FindByEmailAsync(dto.Email) != null || await _userManager.FindByNameAsync(dto.UserName) != null)
-            return new ApiResponse<AuthResponseDto>(HttpStatusCode.Conflict, "Email or UserName is already taken");
+        var phone = PhoneHelper.OnlyDigits(dto.Phone);
+        if (await _userManager.FindByNameAsync(phone) != null)
+            return new ApiResponse<AuthResponseDto>(HttpStatusCode.Conflict, "This phone number is already registered");
+
+        // пустой email храним как null, иначе сработает уникальный индекс
+        var emailAddress = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim();
+        if (emailAddress != null && await _userManager.FindByEmailAsync(emailAddress) != null)
+            return new ApiResponse<AuthResponseDto>(HttpStatusCode.Conflict, "Email is already taken");
 
         // Роль всегда Employee, другие роли назначает только Admin
         var user = new AppUser
         {
             FirstName = dto.FirstName.Trim(),
             LastName = dto.LastName.Trim(),
-            Email = dto.Email,
-            UserName = dto.UserName
+            Email = emailAddress,
+            UserName = phone, // вход по номеру телефона
+            PhoneNumber = phone
         };
 
         var result = await _userManager.CreateAsync(user, dto.Password);
@@ -51,13 +58,16 @@ public class AuthService(
         _audit.Add(user.Id, "Register", "AppUser", user.Id);
         await _users.SaveChangesAsync(ct);
 
-        try
+        if (user.Email != null)
         {
-            await _email.SendAsync(user.Email!, "RoleMessages", $"Здравствуйте, {user.FirstName}! Регистрация прошла успешно.", ct);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Registration email was not sent");
+            try
+            {
+                await _email.SendAsync(user.Email!, "RoleMessages", $"Здравствуйте, {user.FirstName}! Регистрация прошла успешно.", ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Registration email was not sent");
+            }
         }
 
         return new ApiResponse<AuthResponseDto>(HttpStatusCode.Created, "User registered", _tokens.Generate(user));
@@ -65,14 +75,14 @@ public class AuthService(
 
     public async Task<ApiResponse<AuthResponseDto>> LoginAsync(LoginDto dto, CancellationToken ct)
     {
-        var user = await _userManager.FindByEmailAsync(dto.Email ?? "");
+        var user = await _userManager.FindByNameAsync(PhoneHelper.OnlyDigits(dto.Phone));
         if (user == null || await _userManager.IsLockedOutAsync(user))
-            return new ApiResponse<AuthResponseDto>(HttpStatusCode.Unauthorized, "Invalid email or password");
+            return new ApiResponse<AuthResponseDto>(HttpStatusCode.Unauthorized, "Invalid phone or password");
 
         if (!await _userManager.CheckPasswordAsync(user, dto.Password ?? ""))
         {
             await _userManager.AccessFailedAsync(user); // защита от перебора пароля
-            return new ApiResponse<AuthResponseDto>(HttpStatusCode.Unauthorized, "Invalid email or password");
+            return new ApiResponse<AuthResponseDto>(HttpStatusCode.Unauthorized, "Invalid phone or password");
         }
 
         if (user.IsBlocked)
