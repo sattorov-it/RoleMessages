@@ -68,13 +68,28 @@ export default function MessageView({ id, me, users, back, go, refreshKey, onCha
     return ids.map((x) => fullName(users.find((u) => u.id === x)) || "Пользователь").join(", ");
   }
 
-  function files(list) {
+  async function removeFile(fileId) {
+    if (!confirm("Удалить файл?")) return;
+    const res = await request("DELETE", "/attachments/" + fileId);
+    if (res.ok) load();
+    else setInfo(res.message);
+  }
+
+  // canDelete: файл может удалить только автор сообщения или ответа
+  function files(list, canDelete) {
     return (
       <div className="files">
         {list.map((a) => (
-          <button className="file" key={a.id} onClick={() => download(a.id, a.fileName)}>
-            <Icon name="download" size={14} /> {a.fileName} ({Math.ceil(a.fileSize / 1024)} КБ)
-          </button>
+          <span className="file-wrap" key={a.id}>
+            <button className="file" onClick={() => download(a.id, a.fileName)}>
+              <Icon name="download" size={14} /> {a.fileName} ({Math.ceil(a.fileSize / 1024)} КБ)
+            </button>
+            {canDelete && (
+              <button className="icon-btn" title="Удалить файл" onClick={() => removeFile(a.id)}>
+                <Icon name="x" size={14} />
+              </button>
+            )}
+          </span>
         ))}
       </div>
     );
@@ -107,7 +122,7 @@ export default function MessageView({ id, me, users, back, go, refreshKey, onCha
             <div className="bubble-title">{TYPE_NAMES[message.messageType]}</div>
             <h2>{message.subject}</h2>
             <p className="pre">{message.content}</p>
-            {message.attachments.length > 0 && files(message.attachments)}
+            {message.attachments.length > 0 && files(message.attachments, message.senderId === me.userId)}
             <div className="access">
               <Icon name="eye" size={13} /> Доступно: {accessText(message.messageType)}
             </div>
@@ -124,7 +139,7 @@ export default function MessageView({ id, me, users, back, go, refreshKey, onCha
               <div className="grow">
                 <b>{r.senderName}</b> <span className="muted small">{formatDate(r.createdAt)}</span>
                 <p className="pre">{r.content}</p>
-                {r.attachments.length > 0 && files(r.attachments)}
+                {r.attachments.length > 0 && files(r.attachments, r.senderId === me.userId)}
               </div>
               {r.senderId === me.userId && (
                 <button className="icon-btn" title="Удалить" onClick={() => removeReply(r.id)}>

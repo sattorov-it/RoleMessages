@@ -300,3 +300,5 @@ textarea.input { resize: vertical; }
   .picker, .type-row { grid-template-columns: 1fr; }
   .table { display: block; overflow-x: auto; }
 }
+
+.file-wrap { display: inline-flex; align-items: center; gap: 2px; }
