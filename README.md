@@ -32,6 +32,19 @@ dotnet ef migrations add InitialCreate -p Infrastructure -s WebApi -o Data/Migra
 
 Вход по номеру телефона и паролю. Email при регистрации необязателен.
 
+## Тестовые пользователи
+
+При запуске в режиме Development создаются (пароль у всех `Test123!`):
+
+| Номер | Роль |
+|---|---|
+| 992900000001 | Director |
+| 992900000002 | Manager |
+| 992900000003 | Employee |
+| 992900000004 | Employee |
+
+Admin: номер из `Admin:Phone`, пароль из `Admin:Password`.
+
 ## Фронтенд (React)
 
 Папка `rolemessages-front`. Сначала запустите бэкенд (`dotnet run --project WebApi`), затем:

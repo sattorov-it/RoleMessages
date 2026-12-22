@@ -21,6 +21,10 @@ using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
     await AdminSeeder.SeedAsync(scope.ServiceProvider);
+
+    // тестовые пользователи только для разработки
+    if (app.Environment.IsDevelopment())
+        await DemoUsersSeeder.SeedAsync(scope.ServiceProvider);
 }
 
 app.UseMiddleware<RequestLoggingMiddleware>();
