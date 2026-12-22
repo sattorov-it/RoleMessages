@@ -32,6 +32,18 @@ dotnet ef migrations add InitialCreate -p Infrastructure -s WebApi -o Data/Migra
 
 Вход по номеру телефона и паролю. Email при регистрации необязателен.
 
+## Фронтенд (React)
+
+Папка `rolemessages-front`. Сначала запустите бэкенд (`dotnet run --project WebApi`), затем:
+
+```bash
+cd rolemessages-front
+npm install
+npm run dev
+```
+
+Открыть: http://localhost:3000 (порт важен, бэкенд разрешает CORS только для него). Адрес бэкенда меняется в `.env` (пример в `.env.example`).
+
 ## Тесты
 
 `dotnet test`
